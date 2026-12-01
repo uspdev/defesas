@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\File;
 use Illuminate\Http\Request;
-use Storage;
 use Auth;
 use App\Models\Agendamento;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
 
 
 class FileController extends Controller
@@ -20,21 +20,28 @@ class FileController extends Controller
             'agendamento_id' => 'required|integer|exists:agendamentos,id',
         ]);
 
-        $agendamento = Agendamento::find($request->agendamento_id);
-        if($agendamento->status == 0){
+        $agendamento = Agendamento::findOrFail($request->agendamento_id);
+
+        if ($agendamento->status != 0) {
+            session()->flash('alert-danger', 'Não é possível adicionar outro arquivo, pois a defesa já foi publicada!');
+            return back();
+        }
+
+        $upload = $request->file('file');
+        $path = $upload->store('.');
+
+        try {
             $file = new File;
-            $file->agendamento_id = $request->agendamento_id;
-            $file->original_name = Str::squish($request->file('file')->getClientOriginalName());
-            $file->path = $request->file('file')->store('.');
+            $file->agendamento_id = $agendamento->id;
+            $file->original_name = $this->nomeSeguro($upload->getClientOriginalName());
+            $file->path = $path;
             $file->tipo = $request->tipo;
             $file->user_id_admin = Auth::user()->id;
             $file->save();
-
-            $agendamento->status = 0;
-            $agendamento->save();
-        }
-        else{
-            session()->flash('alert-danger', 'Não é possível adicionar outro arquivo, pois a defesa já foi publicada!');
+        } catch (\Throwable $e) {
+            // Se o banco falhar, apaga o arquivo enviado para não deixar órfãos no armazenamento
+            Storage::delete($path);
+            throw $e;
         }
 
         return back();
@@ -60,4 +67,17 @@ class FileController extends Controller
         }
         return back();
     }
+
+    /**
+    * Limpa espaços e quebras de linha e limita o tamanho do nome, mantendo a extensão.
+    */
+    private function nomeSeguro(string $nome, int $limite = 200): string
+    {
+        $nome = Str::squish($nome);
+        $extensao = pathinfo($nome, PATHINFO_EXTENSION);
+        $base = pathinfo($nome, PATHINFO_FILENAME);
+
+        return Str::limit($base, $limite, '') . ($extensao !== '' ? '.' . $extensao : '');
+    }
+
 }
