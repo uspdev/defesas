@@ -66,12 +66,12 @@
             <tbody>
               @forelse ($defesas as $defesa)
                 <tr>
-                  <td>{{ $defesa['data_horario'] }}</td>
-                  <td>{!! $defesa['trabalho']['tittrb'] !!}</td>
-                  <td>{{ $defesa['aluno'] }}</td>
-                  <td>{{ $defesa['nivpgm'] == 'ME' ? 'Mestrado' : 'Doutorado' }}</td>
-                  <td>{{ $defesa['area']['nomare'] }}</td>
-                  <td>{{ $defesa['orientador']['nompesttd'] }}</td>
+                  <td>{{ $defesa['data_horario'] ?? '' }}</td>
+                  <td>{!! $defesa['trabalho']['tittrb'] ?? '' !!}</td>
+                  <td>{{ $defesa['aluno'] ?? '' }}</td>
+                  <td>{{ isset($defesa['nivpgm']) ? ($defesa['nivpgm'] == 'ME' ? 'Mestrado' : 'Doutorado') : '' }}</td>
+                  <td>{{ $defesa['area']['nomare'] ?? '' }}</td>
+                  <td>{{ $defesa['orientador']['nompesttd'] ?? '' }}</td>
                   <td>{{ $defesa['local'] }}</td>
                 </tr>
               @empty
